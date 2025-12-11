@@ -107,8 +107,6 @@ export default function Skills() {
       ? skills
       : skills.filter((s) => s.category === activeCategory)
 
-  const categories = ['all', 'programming', 'server', 'client', 'cloud', 'database', 'tools'] as const
-
   return (
     <section
       id="skills"

@@ -1,5 +1,17 @@
 'use client'
 
+/**
+ * TerminalInterface Component
+ * 
+ * Main terminal-style UI component for the portfolio website.
+ * Supports both text and voice input, with real-time transcription using Whisper.
+ * Features:
+ * - Terminal-style command interface (black background, green text)
+ * - Command history and tab completion
+ * - Real-time voice transcription via WebSocket
+ * - Dynamic content display based on commands
+ */
+
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useVoiceCommands } from '@/hooks/useVoiceCommands'
@@ -11,7 +23,7 @@ import Skills from './Skills'
 import Contact from './Contact'
 
 interface Message {
-  type: 'user' | 'system' | 'response'
+  type: 'user' | 'system' | 'response' | 'error'
   content: string
   timestamp: Date
 }
@@ -21,7 +33,8 @@ interface ConversationState {
   currentContent: string | null
 }
 
-const CONVERSATION_TIMEOUT = 300000 // 5 minutes - increased timeout
+// Timeout for hiding content after inactivity (5 minutes)
+const CONVERSATION_TIMEOUT = 300000
 
 export default function TerminalInterface() {
   const [messages, setMessages] = useState<Message[]>([
@@ -37,7 +50,6 @@ export default function TerminalInterface() {
     },
   ])
   const [inputText, setInputText] = useState('')
-  const [isRecording, setIsRecording] = useState(false)
   const [conversation, setConversation] = useState<ConversationState>({
     isActive: false,
     currentContent: null,
@@ -73,7 +85,11 @@ export default function TerminalInterface() {
     }
   }, [streamingTranscript, inputMode])
 
-  const addMessage = useCallback((type: 'user' | 'system' | 'response', content: string) => {
+  /**
+   * Add a message to the terminal output
+   * Prevents duplicate short messages while allowing long formatted messages (like help)
+   */
+  const addMessage = useCallback((type: 'user' | 'system' | 'response' | 'error', content: string) => {
     setMessages(prev => {
       // Prevent duplicate messages by checking the last few messages
       // But allow help command and other long multi-line messages
@@ -92,12 +108,15 @@ export default function TerminalInterface() {
     })
   }, [])
 
+  /**
+   * Process a command entered by the user
+   * Handles both built-in terminal commands and portfolio-specific commands
+   */
   const processCommand = useCallback((commandText: string) => {
     if (!commandText.trim()) return
     
     // Prevent duplicate processing
     const trimmedCommand = commandText.trim()
-    const commandKey = `${trimmedCommand}-${Date.now()}`
     
     // Check if we're already processing this exact command
     if (processingRef.current.has(trimmedCommand)) {
@@ -113,7 +132,7 @@ export default function TerminalInterface() {
     
     const lowerCommand = trimmedCommand.toLowerCase()
 
-    // Handle built-in terminal commands
+    // Handle built-in terminal commands (clear, help, whoami, ls, exit)
     if (lowerCommand === 'clear' || lowerCommand === 'cls') {
       setMessages([
         {
@@ -255,6 +274,8 @@ Examples:
     e.stopPropagation()
     const command = inputText.trim()
     if (command && !processingRef.current.has(command)) {
+      setCommandHistory(prev => [...prev, command].slice(-50))
+      setHistoryIndex(-1)
       setInputText('')
       processCommand(command)
     }
@@ -311,7 +332,6 @@ Examples:
   const handleAudioToggle = useCallback(async () => {
     if (isAudioRecording) {
       stopRecording()
-      setIsRecording(false)
       // Process the final transcript
       if (streamingTranscript) {
         processCommand(streamingTranscript)
@@ -319,17 +339,13 @@ Examples:
     } else {
       setInputMode('audio')
       setInputText('')
-      const started = await startRecording()
-      if (started) {
-        setIsRecording(true)
-      }
+      await startRecording()
     }
   }, [isAudioRecording, startRecording, stopRecording, streamingTranscript, processCommand])
 
   const handleTextMode = useCallback(() => {
     if (isAudioRecording) {
       stopRecording()
-      setIsRecording(false)
     }
     setInputMode('text')
     inputRef.current?.focus()
@@ -379,11 +395,12 @@ Examples:
               className="flex items-start gap-2 text-sm leading-relaxed"
             >
               <span className="text-green-500 shrink-0 font-mono select-none">
-                {msg.type === 'user' ? '$' : msg.type === 'system' ? '>' : '→'}
+                {msg.type === 'user' ? '$' : msg.type === 'system' ? '>' : msg.type === 'error' ? '!' : '→'}
               </span>
               <span className={`font-mono whitespace-pre-wrap break-words ${
                 msg.type === 'user' ? 'text-green-300' :
                 msg.type === 'system' ? 'text-green-500/80' :
+                msg.type === 'error' ? 'text-red-400' :
                 'text-green-400'
               }`}>
                 {msg.content}

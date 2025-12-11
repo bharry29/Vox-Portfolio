@@ -10,7 +10,6 @@ interface Project {
   technologies: string[]
   link?: string
   github?: string
-  image?: string
 }
 
 const projects: Project[] = [
@@ -135,10 +134,6 @@ export default function Projects() {
     window.addEventListener('voiceCommand', handleVoiceCommand as EventListener)
     return () => window.removeEventListener('voiceCommand', handleVoiceCommand as EventListener)
   }, [])
-
-  const allTechnologies = Array.from(
-    new Set(projects.flatMap((p) => p.technologies))
-  ).sort()
 
   return (
     <section id="projects" ref={ref} className="py-8 px-4">

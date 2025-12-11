@@ -1,5 +1,18 @@
 'use client'
 
+/**
+ * useStreamingWhisper Hook
+ * 
+ * Manages real-time audio streaming and transcription using Whisper.
+ * Captures raw PCM audio from the browser's microphone and streams it
+ * to the backend via WebSocket for real-time transcription.
+ * 
+ * Features:
+ * - Direct PCM audio capture using Web Audio API
+ * - Real-time streaming to backend via WebSocket
+ * - Receives partial and final transcriptions
+ */
+
 import { useState, useRef, useCallback, useEffect } from 'react'
 import { useWebSocket } from './useWebSocket'
 
@@ -40,15 +53,17 @@ export function useStreamingWhisper(): UseStreamingWhisperReturn {
       
       streamRef.current = stream
 
-      // Use Web Audio API to capture raw PCM directly
+      // Use Web Audio API to capture raw PCM directly (16kHz mono for Whisper)
       const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)({
-        sampleRate: 16000
+        sampleRate: 16000 // Whisper expects 16kHz sample rate
       })
       audioContextRef.current = audioContext
       
       const source = audioContext.createMediaStreamSource(stream)
+      // ScriptProcessorNode processes audio in chunks (4096 samples, 1 input channel, 1 output channel)
       const processor = audioContext.createScriptProcessor(4096, 1, 1)
       
+      // Process audio chunks in real-time
       processor.onaudioprocess = (e) => {
         if (!socket || !isConnected) {
           console.warn('⚠️ Cannot send audio: socket not connected')
@@ -56,17 +71,15 @@ export function useStreamingWhisper(): UseStreamingWhisperReturn {
         }
         
         try {
-          // Get raw PCM data (Float32Array)
+          // Get raw PCM data (Float32Array) from the audio buffer
           const inputData = e.inputBuffer.getChannelData(0)
           
-          // Convert Float32Array to base64 for transmission
+          // Convert Float32Array to base64 for WebSocket transmission
           const uint8Array = new Uint8Array(inputData.buffer)
           const binaryString = Array.from(uint8Array, byte => String.fromCharCode(byte)).join('')
           const base64PCM = btoa(binaryString)
           
-          // Send PCM audio chunk
-          
-          // Send raw PCM audio to backend via WebSocket
+          // Send raw PCM audio chunk to backend via WebSocket
           socket.emit('audio-chunk', {
             audio: base64PCM,
             format: 'pcm',

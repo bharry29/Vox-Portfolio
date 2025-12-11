@@ -1,18 +1,14 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
-import { motion, useInView } from 'framer-motion'
+import { useEffect, useRef } from 'react'
+import { motion } from 'framer-motion'
 
 export default function About() {
   const ref = useRef<HTMLElement>(null)
-  const isInView = useInView(ref, { once: true, margin: '-100px' })
-  const [highlighted, setHighlighted] = useState(false)
 
   useEffect(() => {
     const handleVoiceCommand = (event: CustomEvent) => {
       if (event.detail.type === 'show-about' || event.detail.command?.toLowerCase().includes('about')) {
-        setHighlighted(true)
-        setTimeout(() => setHighlighted(false), 3000)
         if (ref.current) {
           ref.current.scrollIntoView({ behavior: 'smooth', block: 'center' })
         }
@@ -44,11 +40,21 @@ export default function About() {
           </div>
           <div className="space-y-4 text-green-300 text-sm font-mono leading-relaxed">
             <p>
-              Systems Development/Forge Lead with <span className="text-green-400">7 years</span> of industry experience 
-              in building high-speed, dynamic web applications. Currently at 
-              <span className="text-green-400 font-semibold"> Redapt Inc.</span>, leading the "Forge" team since 2022, 
+              Software Development Engineering Leader with <span className="text-green-400">7 years</span> of industry experience 
+              in building high-speed, dynamic web applications and systems software. Currently at 
+              <span className="text-green-400 font-semibold"> Redapt Inc.</span> since 2019, and leading the "Forge" team since 2022, 
               handling automation and integration of custom datacenter infrastructure (racks, servers, network switches, storage devices).
             </p>
+            
+            <div className="border-l-2 border-green-500/50 pl-4 my-4">
+              <h3 className="text-green-400 font-bold mb-2">$ leadership_philosophy</h3>
+              <p className="text-green-300 text-xs leading-relaxed">
+                Hands-on, build-first leader who works alongside the team to contribute directly to software development. 
+                Believes in understanding everything in and out by actively coding and building. Empowers team members 
+                to lead and grow, contributing to their success through mentorship and collaboration rather than 
+                just directing. Motivated to build great software together.
+              </p>
+            </div>
             
             <div className="border-l-2 border-green-500/50 pl-4 my-4">
               <h3 className="text-green-400 font-bold mb-2">$ achievements</h3>
@@ -79,14 +85,6 @@ export default function About() {
             <p>
               Certification: <span className="text-green-400">Google Cloud - Professional Cloud Architect</span>
             </p>
-            
-            <div className="mt-4 p-4 border border-green-500/30 bg-black/30">
-              <h4 className="text-green-400 font-bold mb-2">$ voice_innovation</h4>
-              <p className="text-green-300 text-xs leading-relaxed">
-                Voice-controlled portfolio demonstrating cutting-edge voice interaction technology. 
-                Built with DialogFlow, WebSocket, and real-time updates for Google Home integration.
-              </p>
-            </div>
           </div>
           <div className="mt-4 text-green-500/50 text-xs">
             $ _
